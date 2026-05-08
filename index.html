@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgentLog — Version Control for AI Coding Agent Sessions</title>
+  <meta name="description" content="AgentLog gives you commits, diffs, branches, and blame for every action your AI agent takes — across Claude Code, Cursor, Aider, and any terminal agent." />
+  <meta property="og:title" content="AgentLog — Git for AI Agents" />
+  <meta property="og:description" content="Commit, diff, rollback, and blame every action your AI coding agent takes." />
+  <meta property="og:type" content="website" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50:  '#f0fdf4',
+              100: '#dcfce7',
+              400: '#4ade80',
+              500: '#22c55e',
+              600: '#16a34a',
+              700: '#15803d',
+              900: '#14532d',
+            },
+            surface: {
+              900: '#0a0f0d',
+              800: '#0f1812',
+              700: '#162010',
+              600: '#1e2d1a',
+            }
+          },
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          animation: {
+            'fade-in-up': 'fadeInUp 0.6s ease-out forwards',
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4,0,0.6,1) infinite',
+            'blink': 'blink 1.2s step-end infinite',
+          },
+          keyframes: {
+            fadeInUp: {
+              '0%': { opacity: '0', transform: 'translateY(24px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' },
+            },
+            blink: {
+              '0%, 100%': { opacity: '1' },
+              '50%': { opacity: '0' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #0a0f0d; }
+
+    .gradient-text {
+      background: linear-gradient(135deg, #4ade80 0%, #22c55e 40%, #86efac 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-glow {
+      background: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(34,197,94,0.18) 0%, transparent 60%);
+    }
+
+    .card-glow:hover {
+      box-shadow: 0 0 0 1px rgba(74,222,128,0.25), 0 8px 40px rgba(34,197,94,0.08);
+    }
+
+    .pricing-popular {
+      background: linear-gradient(160deg, #162010 0%, #1e2d1a 100%);
+      box-shadow: 0 0 0 1px rgba(74,222,128,0.4), 0 20px 60px rgba(34,197,94,0.12);
+    }
+
+    .diff-line-add  { background: rgba(74,222,128,0.08); border-left: 2px solid #4ade80; }
+    .diff-line-del  { background: rgba(239,68,68,0.08);  border-left: 2px solid #ef4444; }
+    .diff-line-ctx  { border-left: 2px solid transparent; }
+
+    .commit-dot::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 28px;
+      width: 2px;
+      height: calc(100% + 16px);
+      background: linear-gradient(to bottom, rgba(74,222,128,0.4), transparent);
+    }
+
+    .input-focus:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(74,222,128,0.4);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="text-gray-100 antialiased">
+
+  <!-- ─── NAV ─────────────────────────────────────────────────── -->
+  <nav class="fixed top-0 inset-x-0 z-50 border-b border-white/5 backdrop-blur-md bg-surface-900/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center shadow-lg shadow-brand-600/30">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-white tracking-tight text-lg">AgentLog</span>
+      </a>
+      <div class="hidden md:flex items-center gap-8 text-sm text-gray-400">
+        <a href="#features" class="hover:text-white transition-colors">Features</a>
+        <a href="#how-it-works" class="hover:text-white transition-colors">How it works</a>
+        <a href="#pricing" class="hover:text-white transition-colors">Pricing</a>
+        <a href="#waitlist" class="ml-2 px-4 py-2 rounded-lg bg-brand-600 text-white font-medium hover:bg-brand-500 transition-colors shadow-lg shadow-brand-600/20">
+          Join Waitlist
+        </a>
+      </div>
+      <a href="#waitlist" class="md:hidden px-4 py-2 rounded-lg bg-brand-600 text-white text-sm font-medium">
+        Join Waitlist
+      </a>
+    </div>
+  </nav>
+
+  <!-- ─── HERO ──────────────────────────────────────────────────── -->
+  <section class="relative min-h-screen flex flex-col items-center justify-center pt-16 hero-glow overflow-hidden">
+    <!-- Background grid -->
+    <div class="absolute inset-0 opacity-[0.03]" style="background-image: linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.5) 1px, transparent 1px); background-size: 48px 48px;"></div>
+
+    <div class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 text-center py-24">
+      <!-- Badge -->
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-brand-500/30 bg-brand-500/10 text-brand-400 text-xs font-medium mb-8 animate-fade-in-up">
+        <span class="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse-slow"></span>
+        Now in private beta — free early access
+      </div>
+
+      <!-- Headline -->
+      <h1 class="text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white leading-[1.08] mb-6 animate-fade-in-up" style="animation-delay:0.1s; opacity:0;">
+        Version control for<br/>
+        <span class="gradient-text">AI coding agent</span> sessions
+      </h1>
+
+      <!-- Subheadline -->
+      <p class="max-w-2xl mx-auto text-lg sm:text-xl text-gray-400 leading-relaxed mb-10 animate-fade-in-up" style="animation-delay:0.2s; opacity:0;">
+        AgentLog gives you commits, diffs, branches, and blame for every action your AI agent takes — across <span class="text-gray-200">Claude Code</span>, <span class="text-gray-200">Cursor</span>, <span class="text-gray-200">Aider</span>, and any terminal agent.
+      </p>
+
+      <!-- CTA buttons -->
+      <div class="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in-up" style="animation-delay:0.3s; opacity:0;">
+        <a href="#waitlist" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-base transition-all duration-200 shadow-2xl shadow-brand-600/30 hover:shadow-brand-500/40 hover:-translate-y-0.5">
+          Join the waitlist — free for early access
+        </a>
+        <a href="#how-it-works" class="w-full sm:w-auto px-8 py-4 rounded-xl border border-white/10 hover:border-white/20 text-gray-300 hover:text-white font-medium text-base transition-all duration-200 hover:-translate-y-0.5">
+          See how it works →
+        </a>
+      </div>
+
+      <!-- Social proof -->
+      <p class="mt-8 text-sm text-gray-500 animate-fade-in-up" style="animation-delay:0.4s; opacity:0;">
+        No credit card required &nbsp;·&nbsp; CLI setup in under 2 minutes &nbsp;·&nbsp; Works with any agent
+      </p>
+
+      <!-- Terminal mockup -->
+      <div class="mt-16 max-w-3xl mx-auto rounded-2xl border border-white/8 bg-surface-800 shadow-2xl shadow-black/60 overflow-hidden animate-fade-in-up" style="animation-delay:0.5s; opacity:0;">
+        <div class="flex items-center gap-2 px-4 py-3 border-b border-white/5 bg-surface-900">
+          <div class="w-3 h-3 rounded-full bg-red-500/70"></div>
+          <div class="w-3 h-3 rounded-full bg-yellow-500/70"></div>
+          <div class="w-3 h-3 rounded-full bg-green-500/70"></div>
+          <span class="ml-3 text-xs text-gray-500 font-mono">agentlog wrap — aider --model claude-3-7-sonnet</span>
+        </div>
+        <div class="p-5 font-mono text-sm text-left space-y-2">
+          <div class="text-gray-500">$ agentlog wrap -- aider --model claude-3-7-sonnet</div>
+          <div class="text-brand-400">✓ AgentLog session started <span class="text-gray-500">· session_01jwx3k</span></div>
+          <div class="text-gray-400">&nbsp;&nbsp;<span class="text-yellow-400">⬡</span> commit <span class="text-gray-300">a3f9c12</span> — Refactor auth middleware to use JWT validation</div>
+          <div class="text-gray-400">&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-brand-500">+</span> src/middleware/auth.ts &nbsp;<span class="text-gray-500">(+34 −12)</span></div>
+          <div class="text-gray-400">&nbsp;&nbsp;<span class="text-yellow-400">⬡</span> commit <span class="text-gray-300">b8d2e45</span> — Add rate limiting to /api/ingest endpoint</div>
+          <div class="text-gray-400">&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-brand-500">+</span> src/routes/ingest.ts &nbsp;<span class="text-gray-500">(+18 −3)</span></div>
+          <div class="text-gray-400">&nbsp;&nbsp;<span class="text-yellow-400">⬡</span> commit <span class="text-gray-300">c1a7f88</span> — Write unit tests for CommitService<span class="animate-blink text-brand-400">▋</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── LOGO BAR ──────────────────────────────────────────────── -->
+  <section class="border-y border-white/5 py-10 bg-surface-900/50">
+    <div class="max-w-5xl mx-auto px-4 text-center">
+      <p class="text-xs font-semibold uppercase tracking-widest text-gray-600 mb-8">Works with every major coding agent</p>
+      <div class="flex flex-wrap justify-center items-center gap-10">
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">Claude Code</span>
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">Cursor</span>
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">Aider</span>
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">Devin</span>
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">SWE-agent</span>
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">OpenHands</span>
+        <span class="text-gray-500 font-semibold text-sm tracking-wide hover:text-gray-300 transition-colors cursor-default">+ any CLI agent</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── FEATURES ──────────────────────────────────────────────── -->
+  <section id="features" class="py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="text-center mb-20">
+      <h2 class="text-3xl sm:text-5xl font-bold text-white tracking-tight mb-4">
+        Full Git primitives.<br/><span class="gradient-text">For agents, not just humans.</span>
+      </h2>
+      <p class="text-gray-400 text-lg max-w-xl mx-auto">
+        Everything you rely on in Git — now automatically recorded for every agent action, with no extra prompting or configuration.
+      </p>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-8">
+      <!-- Feature 1 -->
+      <div class="group rounded-2xl border border-white/8 bg-surface-800 p-8 card-glow transition-all duration-300">
+        <div class="w-12 h-12 rounded-xl bg-brand-600/20 border border-brand-500/20 flex items-center justify-center mb-6">
+          <svg class="w-6 h-6 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <h3 class="text-xl font-semibold text-white mb-3">Agent Commits</h3>
+        <p class="text-gray-400 leading-relaxed text-sm mb-6">
+          Every agent action is automatically recorded as a structured commit with a diff, timestamp, tool name, and human-readable description — no manual checkpointing needed.
+        </p>
+        <!-- Mini diff preview -->
+        <div class="rounded-lg bg-surface-900 border border-white/5 overflow-hidden font-mono text-xs">
+          <div class="px-3 py-2 border-b border-white/5 text-gray-600 text-[10px]">src/auth/middleware.ts</div>
+          <div class="p-3 space-y-0.5">
+            <div class="diff-line-del px-2 py-0.5 text-red-400 rounded-sm">- const token = req.headers.auth;</div>
+            <div class="diff-line-add px-2 py-0.5 text-brand-400 rounded-sm">+ const token = req.headers.authorization</div>
+            <div class="diff-line-add px-2 py-0.5 text-brand-400 rounded-sm">+   ?.replace('Bearer ', '');</div>
+            <div class="diff-line-ctx px-2 py-0.5 text-gray-500 rounded-sm">&nbsp; if (!token) return 401;</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 2 -->
+      <div class="group rounded-2xl border border-white/8 bg-surface-800 p-8 card-glow transition-all duration-300">
+        <div class="w-12 h-12 rounded-xl bg-brand-600/20 border border-brand-500/20 flex items-center justify-center mb-6">
+          <svg class="w-6 h-6 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h.01M12 7h.01M16 7h.01M8 12h.01M12 12h.01M8 17h.01M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5z"/>
+          </svg>
+        </div>
+        <h3 class="text-xl font-semibold text-white mb-3">Branch & Rollback</h3>
+        <p class="text-gray-400 leading-relaxed text-sm mb-6">
+          Fork any session from any past commit and re-run your agent from that exact state, so you can safely experiment without losing working history.
+        </p>
+        <!-- Branch diagram -->
+        <div class="rounded-lg bg-surface-900 border border-white/5 overflow-hidden font-mono text-xs p-4">
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center gap-3">
+              <div class="w-6 h-6 rounded-full border-2 border-brand-500 bg-brand-600/20 flex-shrink-0 flex items-center justify-center text-brand-400 text-[9px] font-bold">M</div>
+              <span class="text-gray-400">main</span>
+              <span class="ml-auto text-gray-600 text-[10px]">a3f9c12</span>
+            </div>
+            <div class="ml-3 w-0.5 h-4 bg-brand-500/30"></div>
+            <div class="flex items-center gap-3 ml-6">
+              <div class="w-6 h-6 rounded-full border-2 border-yellow-500 bg-yellow-600/20 flex-shrink-0 flex items-center justify-center text-yellow-400 text-[9px] font-bold">B</div>
+              <span class="text-gray-400">branch/try-redis</span>
+              <span class="ml-auto text-brand-400 text-[10px]">← fork</span>
+            </div>
+            <div class="ml-3 w-0.5 h-4 bg-brand-500/30"></div>
+            <div class="flex items-center gap-3 ml-6">
+              <div class="w-6 h-6 rounded-full border-2 border-purple-500 bg-purple-600/20 flex-shrink-0 flex items-center justify-center text-purple-400 text-[9px] font-bold">B</div>
+              <span class="text-gray-400">branch/try-pg</span>
+              <span class="ml-auto text-brand-400 text-[10px]">← fork</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature 3 -->
+      <div class="group rounded-2xl border border-white/8 bg-surface-800 p-8 card-glow transition-all duration-300">
+        <div class="w-12 h-12 rounded-xl bg-brand-600/20 border border-brand-500/20 flex items-center justify-center mb-6">
+          <svg class="w-6 h-6 text-brand-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+        </div>
+        <h3 class="text-xl font-semibold text-white mb-3">Blame & Audit Trail</h3>
+        <p class="text-gray-400 leading-relaxed text-sm mb-6">
+          See exactly which agent action last modified
